@@ -9,9 +9,6 @@ updates:
       directory: '/' # Location of package manifests
       schedule:
           interval: 'weekly'
-      groups:
-          npm-minor-patch:
-              update-types: ['minor', 'patch']
 
     - package-ecosystem: 'github-actions'
       directory: '/'
