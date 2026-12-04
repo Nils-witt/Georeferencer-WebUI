@@ -38,7 +38,7 @@
         "@types/filesystem": "^0.0.36",
         "@vitejs/plugin-react": "^6.3.0",
         "idb-keyval": "^6.3.0",
-        "maplibre-gl": "^6.19.0",
+        "maplibre-gl": "^6.20.0",
         "prettier": "^3.10.1",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
