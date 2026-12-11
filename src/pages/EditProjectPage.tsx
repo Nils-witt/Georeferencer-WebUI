@@ -26,6 +26,7 @@ import MapSettingsDialog from '../components/MapSettingsDialog';
 const DEFAULT_MAP_STYLE =
     'https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_col.json';
 const MAP_STYLE_STORAGE_KEY = 'mapStyle';
+const CURRENT_YEAR = new Date().getFullYear();
 
 const MARKER_IDS = [1, 2, 3, 4];
 const MARKER_COLORS: Record<number, string> = {
@@ -79,12 +80,6 @@ export default function EditProjectPage() {
         DataProvider.getInstance().clear();
     };
 
-    useEffect(() => {
-        if (confDirHandle) {
-            void openDataDir(confDirHandle);
-        }
-    }, [confDirHandle]);
-
     const openDataDir = async (dirHandle: FileSystemDirectoryHandle) => {
         for await (const entry of dirHandle.values()) {
             if (entry.kind === 'file' && entry.name == 'config.json') {
@@ -120,6 +115,12 @@ export default function EditProjectPage() {
         const url = URL.createObjectURL(file);
         setImgUrl(url);
     };
+
+    useEffect(() => {
+        if (confDirHandle) {
+            void openDataDir(confDirHandle);
+        }
+    }, [confDirHandle]);
 
     const uploadImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -383,7 +384,7 @@ export default function EditProjectPage() {
             </Paper>
 
             <Typography variant="caption" className="copyrightNotice">
-                © {new Date().getFullYear()} Nils Witt
+                © {CURRENT_YEAR} Nils Witt
             </Typography>
         </>
     );
