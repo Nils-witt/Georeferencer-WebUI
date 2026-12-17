@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { LngLat, Map as MapLibreMap } from 'maplibre-gl';
 import '../style.scss';
-import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
+import {
+    type ReactZoomPanPinchRef,
+    TransformComponent,
+    TransformWrapper,
+} from 'react-zoom-pan-pinch';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { DataProvider } from '../data/DataProvider';
 import { MapContextMenu } from '../contextmenu/MapContextMenu';
@@ -36,6 +40,11 @@ const MARKER_COLORS: Record<number, string> = {
     4: 'orange',
 };
 
+// Minimum zoom levels used when focusing a marker from the marker positions box.
+const FOCUS_MAP_ZOOM = 18;
+const FOCUS_IMAGE_SCALE = 4;
+const FOCUS_ANIMATION_MS = 500;
+
 type MarkerPosition = {
     img?: [number, number];
     map?: LngLat;
@@ -56,6 +65,7 @@ export default function EditProjectPage() {
     const [markerPositions, setMarkerPositions] = useState<Map<number, MarkerPosition>>(new Map());
 
     const mapInstanceRef = useRef<MapLibreMap | null>(null);
+    const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
     const isInitialMapStyleRef = useRef(true);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [mapStyle, setMapStyle] = useState<string>(
@@ -199,6 +209,39 @@ export default function EditProjectPage() {
         });
     };
 
+    /**
+     * Zooms the map and the image in on the given marker, wherever it has been placed.
+     */
+    const focusMarker = (id: number) => {
+        const position = markerPositions.get(id);
+
+        const map = mapInstanceRef.current;
+        if (map && position?.map) {
+            map.flyTo({
+                center: position.map,
+                zoom: Math.max(map.getZoom(), FOCUS_MAP_ZOOM),
+                duration: FOCUS_ANIMATION_MS,
+            });
+        }
+
+        const transform = transformRef.current;
+        const wrapper = transform?.instance.wrapperComponent;
+        if (transform && wrapper && position?.img) {
+            // Image coordinates are untransformed layer pixels; center that point in the viewport.
+            const scale = Math.min(
+                Math.max(transform.state.scale, FOCUS_IMAGE_SCALE),
+                transform.instance.setup.maxScale,
+            );
+            const [x, y] = position.img;
+            transform.setTransform(
+                wrapper.clientWidth / 2 - x * scale,
+                wrapper.clientHeight / 2 - y * scale,
+                scale,
+                FOCUS_ANIMATION_MS,
+            );
+        }
+    };
+
     useEffect(() => {
         get('workingDirectory').then((fileHandleOrUndefined) => {
             if (fileHandleOrUndefined) {
@@ -298,6 +341,7 @@ export default function EditProjectPage() {
                 </div>
                 <div id="imgHalf" className="split-half image-container">
                     <TransformWrapper
+                        ref={transformRef}
                         onTransform={(_ref, state) => {
                             imgRef.current?.style.setProperty(
                                 '--marker-scale',
@@ -361,7 +405,17 @@ export default function EditProjectPage() {
                             {MARKER_IDS.map((id) => {
                                 const position = markerPositions.get(id);
                                 return (
-                                    <TableRow key={id}>
+                                    <TableRow
+                                        key={id}
+                                        hover
+                                        onClick={() => focusMarker(id)}
+                                        sx={{
+                                            cursor:
+                                                position?.img || position?.map
+                                                    ? 'pointer'
+                                                    : 'default',
+                                        }}
+                                    >
                                         <TableCell>
                                             <Box
                                                 sx={{
