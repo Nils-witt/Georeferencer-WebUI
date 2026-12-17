@@ -23,20 +23,26 @@ export const MAP_STYLE_PRESETS = [
 
 const CUSTOM_VALUE = '__custom__';
 
+export type MapSettings = {
+    mapStyle: string;
+    overlayTilesUrl: string;
+};
+
 type MapSettingsDialogProps = {
     open: boolean;
-    mapStyle: string;
+    settings: MapSettings;
     onClose: () => void;
-    onSave: (mapStyle: string) => void;
+    onSave: (settings: MapSettings) => void;
 };
 
 export default function MapSettingsDialog({
     open,
-    mapStyle,
+    settings,
     onClose,
     onSave,
 }: MapSettingsDialogProps) {
-    const [styleUrl, setStyleUrl] = useState(mapStyle);
+    const [styleUrl, setStyleUrl] = useState(settings.mapStyle);
+    const [overlayTilesUrl, setOverlayTilesUrl] = useState(settings.overlayTilesUrl);
 
     const matchingPreset = MAP_STYLE_PRESETS.find((preset) => preset.value === styleUrl);
     const selectValue = matchingPreset ? matchingPreset.value : CUSTOM_VALUE;
@@ -48,7 +54,8 @@ export default function MapSettingsDialog({
     };
 
     const handleClose = () => {
-        setStyleUrl(mapStyle);
+        setStyleUrl(settings.mapStyle);
+        setOverlayTilesUrl(settings.overlayTilesUrl);
         onClose();
     };
 
@@ -56,7 +63,7 @@ export default function MapSettingsDialog({
         if (!styleUrl.trim()) {
             return;
         }
-        onSave(styleUrl.trim());
+        onSave({ mapStyle: styleUrl.trim(), overlayTilesUrl: overlayTilesUrl.trim() });
         onClose();
     };
 
@@ -84,6 +91,14 @@ export default function MapSettingsDialog({
                         value={styleUrl}
                         onChange={(event) => setStyleUrl(event.target.value)}
                         placeholder="https://example.com/style.json"
+                        fullWidth
+                    />
+                    <TextField
+                        label="Overlay tile URL (optional)"
+                        value={overlayTilesUrl}
+                        onChange={(event) => setOverlayTilesUrl(event.target.value)}
+                        placeholder="http://localhost:8080/{z}/{x}/{y}.png"
+                        helperText="Raster tiles drawn on top of the map. Leave empty to disable."
                         fullWidth
                     />
                 </Stack>

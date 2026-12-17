@@ -25,11 +25,14 @@ import {
 } from '@mui/material';
 import { type ICoordinatePair, Project } from '../data/entities/Project.ts';
 import { del, get, set } from 'idb-keyval';
-import MapSettingsDialog from '../components/MapSettingsDialog';
+import MapSettingsDialog, { type MapSettings } from '../components/MapSettingsDialog';
 
 const DEFAULT_MAP_STYLE =
     'https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_col.json';
 const MAP_STYLE_STORAGE_KEY = 'mapStyle';
+const OVERLAY_TILES_STORAGE_KEY = 'overlayTilesUrl';
+const OVERLAY_SOURCE_ID = 'overlay-tiles';
+const OVERLAY_LAYER_ID = 'overlay-tiles-layer';
 const CURRENT_YEAR = new Date().getFullYear();
 
 const MARKER_IDS = [1, 2, 3, 4];
@@ -44,6 +47,31 @@ const MARKER_COLORS: Record<number, string> = {
 const FOCUS_MAP_ZOOM = 18;
 const FOCUS_IMAGE_SCALE = 4;
 const FOCUS_ANIMATION_MS = 500;
+
+// Adds, replaces or removes the optional raster tile overlay on the map.
+function applyOverlayTiles(map: MapLibreMap, url: string) {
+    if (map.getLayer(OVERLAY_LAYER_ID)) {
+        map.removeLayer(OVERLAY_LAYER_ID);
+    }
+    if (map.getSource(OVERLAY_SOURCE_ID)) {
+        map.removeSource(OVERLAY_SOURCE_ID);
+    }
+    if (!url) {
+        return;
+    }
+    map.addSource(OVERLAY_SOURCE_ID, {
+        type: 'raster',
+        tiles: [url],
+        tileSize: 256,
+        minzoom: 10,
+        maxzoom: 22,
+    });
+    map.addLayer({
+        id: OVERLAY_LAYER_ID,
+        type: 'raster',
+        source: OVERLAY_SOURCE_ID,
+    });
+}
 
 type MarkerPosition = {
     img?: [number, number];
@@ -71,9 +99,14 @@ export default function EditProjectPage() {
     const [mapStyle, setMapStyle] = useState<string>(
         () => localStorage.getItem(MAP_STYLE_STORAGE_KEY) || DEFAULT_MAP_STYLE,
     );
+    const [overlayTilesUrl, setOverlayTilesUrl] = useState<string>(
+        () => localStorage.getItem(OVERLAY_TILES_STORAGE_KEY) ?? '',
+    );
+    // Read from the map's style.load handler, which is registered only once.
+    const overlayTilesUrlRef = useRef(overlayTilesUrl);
 
     const openDataDirWindow = async () => {
-        const dirPickOpts = {
+        const dirPickOpts: DirectoryPickerOptions = {
             mode: 'readwrite',
         };
 
@@ -101,7 +134,7 @@ export default function EditProjectPage() {
         }
     };
 
-    const openConfig = async (config: FileSystemHandle) => {
+    const openConfig = async (config: FileSystemFileHandle) => {
         const file = await config.getFile();
         const contents = await file.text();
         const data = JSON.parse(contents);
@@ -292,22 +325,7 @@ export default function EditProjectPage() {
                     localStorage.setItem('mapZoom', JSON.stringify(map.getZoom()));
                 });
                 map.on('style.load', () => {
-                    if (!map.getSource('local-tiles')) {
-                        map.addSource('local-tiles', {
-                            type: 'raster',
-                            tiles: ['http://localhost:8080/{z}/{x}/{y}.png'],
-                            tileSize: 256,
-                            minzoom: 10,
-                            maxzoom: 22,
-                        });
-                    }
-                    if (!map.getLayer('local-tiles-layer')) {
-                        map.addLayer({
-                            id: 'local-tiles-layer',
-                            type: 'raster',
-                            source: 'local-tiles',
-                        });
-                    }
+                    applyOverlayTiles(map, overlayTilesUrlRef.current);
                 });
                 mapInstanceRef.current = map;
                 new MapController(map);
@@ -325,6 +343,23 @@ export default function EditProjectPage() {
         localStorage.setItem(MAP_STYLE_STORAGE_KEY, mapStyle);
         mapInstanceRef.current?.setStyle(mapStyle);
     }, [mapStyle]);
+
+    useEffect(() => {
+        if (overlayTilesUrlRef.current === overlayTilesUrl) {
+            return;
+        }
+        overlayTilesUrlRef.current = overlayTilesUrl;
+        localStorage.setItem(OVERLAY_TILES_STORAGE_KEY, overlayTilesUrl);
+        const map = mapInstanceRef.current;
+        if (map?.isStyleLoaded()) {
+            applyOverlayTiles(map, overlayTilesUrl);
+        }
+    }, [overlayTilesUrl]);
+
+    const saveMapSettings = (settings: MapSettings) => {
+        setMapStyle(settings.mapStyle);
+        setOverlayTilesUrl(settings.overlayTilesUrl);
+    };
 
     useEffect(() => {
         if (imgRef.current) {
@@ -383,9 +418,9 @@ export default function EditProjectPage() {
 
             <MapSettingsDialog
                 open={settingsOpen}
-                mapStyle={mapStyle}
+                settings={{ mapStyle, overlayTilesUrl }}
                 onClose={() => setSettingsOpen(false)}
-                onSave={setMapStyle}
+                onSave={saveMapSettings}
             />
 
             <Paper elevation={3} className="markerPositionsBox">
