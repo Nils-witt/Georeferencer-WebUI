@@ -46,6 +46,73 @@ html {
     display: block;
 }
 
+.image-marker-layer {
+    position: relative;
+    --marker-scale: 1;
+}
+
+.crosshair {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+
+    svg {
+        position: absolute;
+        left: -16px;
+        top: -16px;
+        overflow: visible;
+        fill: none;
+        stroke-linecap: round;
+    }
+
+    &__outline {
+        stroke: rgba(0, 0, 0, 0.75);
+        stroke-width: 4;
+    }
+
+    &__stroke {
+        stroke: var(--pointer-color);
+        stroke-width: 2;
+    }
+
+    &__label {
+        position: absolute;
+        left: 10px;
+        top: -24px;
+        padding: 0 4px;
+        border-radius: 3px;
+        background: var(--pointer-color);
+        color: #fff;
+        font: bold 11px/16px sans-serif;
+        text-shadow: 0 0 2px rgba(0, 0, 0, 0.8);
+        white-space: nowrap;
+    }
+}
+
+.image-pointer {
+    position: absolute;
+    z-index: 1000;
+    width: 0;
+    height: 0;
+    // Clicks must reach the image so right-clicking on a pointer still sets coordinates correctly.
+    pointer-events: none;
+    // Keep a constant on-screen size regardless of the zoom of the image layer.
+    transform: scale(calc(1 / var(--marker-scale)));
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.map-pointer {
+    width: 0;
+    height: 0;
+    // Let clicks and right-clicks pass through to the map.
+    pointer-events: none;
+}
+
 #imgHalf {
     > * {
         height: 100%;

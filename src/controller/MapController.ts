@@ -1,5 +1,6 @@
 import { Map as MapLibreMap, Marker, NavigationControl } from 'maplibre-gl';
 import { DataProvider } from '../data/DataProvider.ts';
+import { createCrosshair } from '../utils/Crosshair.ts';
 
 export class MapController {
     private map: MapLibreMap;
@@ -25,9 +26,12 @@ export class MapController {
     }
 
     private setUpMarker(id: number, color: string) {
-        let marker = new Marker({
-            color: color,
-        });
+        const element = document.createElement('div');
+        element.className = 'map-pointer';
+        element.appendChild(createCrosshair(color, String(id)));
+
+        // The element has zero size, so a center anchor puts the crosshair exactly on the coordinate.
+        const marker = new Marker({ element, anchor: 'center' });
 
         DataProvider.getInstance().addListener(`mapCoordsUpdated-${id}`, (data) => {
             marker.setLngLat(data.coords).addTo(this.map);
