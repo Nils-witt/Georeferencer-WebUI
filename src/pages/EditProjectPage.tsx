@@ -44,7 +44,7 @@ type MarkerPosition = {
 export default function EditProjectPage() {
     // create ref for the map div
     const mapRef = useRef<HTMLDivElement | null>(null);
-    const imgRef = useRef<HTMLImageElement | null>(null);
+    const imgRef = useRef<HTMLDivElement | null>(null);
     const imgFileInputRef = useRef<HTMLInputElement | null>(null);
 
     const [confDirHandle, setConfDirHandle] = useState<FileSystemDirectoryHandle | undefined>(
@@ -297,9 +297,16 @@ export default function EditProjectPage() {
                     <div id="map" ref={mapRef}></div>
                 </div>
                 <div id="imgHalf" className="split-half image-container">
-                    <TransformWrapper>
+                    <TransformWrapper
+                        onTransform={(_ref, state) => {
+                            imgRef.current?.style.setProperty(
+                                '--marker-scale',
+                                String(state.scale),
+                            );
+                        }}
+                    >
                         <TransformComponent>
-                            <div ref={imgRef}>
+                            <div ref={imgRef} className="image-marker-layer">
                                 <img id="imgImage" alt="" src={imgUrl} />
                             </div>
                         </TransformComponent>

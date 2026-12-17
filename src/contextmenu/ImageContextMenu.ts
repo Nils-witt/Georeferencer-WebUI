@@ -6,12 +6,15 @@ export class ImageContextMenu implements ContextMenuInterface {
     private container: HTMLDivElement = document.createElement('div');
     // Stores the last map coordinates selected
     private coordinates: [number, number] | null = null;
+    // The image layer element the coordinates are relative to
+    private imageLayer: HTMLElement;
 
     /**
      * Initializes the context menu and sets up event listeners.
-     * @param imgImage
+     * @param imageLayer The element wrapping the image and its pointers
      */
-    constructor(imgImage: HTMLImageElement) {
+    constructor(imageLayer: HTMLElement) {
+        this.imageLayer = imageLayer;
         this.container.classList.add('context-menu');
         this.container.oncontextmenu = () => {
             return false;
@@ -36,7 +39,7 @@ export class ImageContextMenu implements ContextMenuInterface {
             this.close();
         });
 
-        imgImage.addEventListener('contextmenu', (event: MouseEvent) => {
+        imageLayer.addEventListener('contextmenu', (event: MouseEvent) => {
             event.preventDefault();
             this.openOnImage(event);
             return false;
@@ -89,9 +92,22 @@ export class ImageContextMenu implements ContextMenuInterface {
      */
     openOnImage(event: MouseEvent) {
         this.close();
-        this.coordinates = [event.offsetX, event.offsetY];
+        this.coordinates = this.toImageCoords(event);
 
         this.openOnScreenCoords(event.clientX, event.clientY);
+    }
+
+    /**
+     * Converts the event's screen position into untransformed image layer pixels.
+     * Uses the layer's bounding box instead of `offsetX/Y`, which is relative to whatever element
+     * was hit (e.g. a pointer) and therefore unreliable.
+     * @param event MouseEvent from the image layer
+     */
+    private toImageCoords(event: MouseEvent): [number, number] {
+        const rect = this.imageLayer.getBoundingClientRect();
+        const scale =
+            this.imageLayer.offsetWidth > 0 ? rect.width / this.imageLayer.offsetWidth : 1;
+        return [(event.clientX - rect.left) / scale, (event.clientY - rect.top) / scale];
     }
 
     /**

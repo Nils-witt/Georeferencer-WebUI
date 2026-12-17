@@ -1,4 +1,4 @@
-import { MarkerImage } from '../utils/MarkerImage.ts';
+import { ImagePointer } from '../utils/ImagePointer.ts';
 import { DataProvider } from '../data/DataProvider.ts';
 
 export class ImageController {
@@ -18,11 +18,11 @@ export class ImageController {
     }
 
     private setUpMarker(id: number, color: string) {
-        let marker = new MarkerImage(color);
-        this.imageBox.appendChild(marker.markerIcon);
+        const pointer = new ImagePointer(color, String(id));
+        this.imageBox.appendChild(pointer.element);
 
         DataProvider.getInstance().addListener(`imgCoordsUpdated-${id}`, (data) => {
-            marker.setPosition(data.coords[0], data.coords[1]);
+            pointer.setPosition(data.coords[0], data.coords[1]);
         });
     }
 
